@@ -43,7 +43,16 @@
       ]
     ],
     "extra": {
-      "supportEmail": "destek@ornek.com"
-    }
+      "supportEmail": "destek@ornek.com",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "c4350105-e3be-40f5-95ca-c3c20a60b2c3"
+      }
+    },
+    "owner": "emreus"
   }
 }
