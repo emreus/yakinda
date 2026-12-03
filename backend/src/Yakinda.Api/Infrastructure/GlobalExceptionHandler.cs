@@ -53,6 +53,8 @@ internal sealed class GlobalExceptionHandler(
             ConflictException conflict => Problem(
                 StatusCodes.Status409Conflict, "Çakışma", conflict.Message, conflict.Code),
 
+            ServiceUnavailableException unavailable => Problem(
+                StatusCodes.Status503ServiceUnavailable, "Hizmet kullanılamıyor", unavailable.Message, unavailable.Code),
             UnauthorizedException unauthorized => Problem(
                 StatusCodes.Status401Unauthorized, "Giriş gerekli", unauthorized.Message, unauthorized.Code),
 

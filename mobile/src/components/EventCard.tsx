@@ -43,6 +43,7 @@ export function EventCard({ event }: { event: EventListItem }) {
 
         <View style={styles.footer}>
           <View style={styles.badges}>
+            {event.isPromoted ? <Badge label="⭐ Öne çıkan" tone="primary" /> : null}
             <Badge label={badge.label} tone={badge.tone} />
             {event.joinPolicy === 'ApprovalRequired' ? <Badge label="Onaylı" tone="primary" /> : null}
           </View>

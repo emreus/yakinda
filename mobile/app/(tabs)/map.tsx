@@ -93,9 +93,10 @@ export default function MapScreen() {
           <Marker
             key={event.id}
             coordinate={{ latitude: event.latitude, longitude: event.longitude }}
-            title={`${event.categoryEmoji} ${event.title}`}
+            title={`${event.isPromoted ? '⭐ ' : ''}${event.categoryEmoji} ${event.title}`}
             description={`${formatEventDate(event.startsAt)} · ${formatEventBadge(event).label}`}
-            pinColor={colors.primary}
+            pinColor={event.isPromoted ? colors.warning : colors.primary}
+            zIndex={event.isPromoted ? 1 : 0}
             onCalloutPress={() => router.push(`/event/${event.id}`)}
           />
         ))}

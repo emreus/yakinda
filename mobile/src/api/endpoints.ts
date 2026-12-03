@@ -91,6 +91,15 @@ export const eventsApi = {
   update: (id: string, input: UpdateEventInput) =>
     apiRequest<void>(`/api/events/${seg(id)}`, { method: 'PUT', body: input }),
 
+  /**
+   * POST /api/events/{id}/promote: mağazadan alınan öne çıkarmayı etkinliğe uygular. iOS'ta işlem kimliği, Android'de
+   * satın alma belirteci gönderilir; sunucu mağazaya sorup doğrular ve öne çıkarmanın bitişini döner.
+   */
+  promote: (
+    id: string,
+    body: { platform: 'ios' | 'android'; productId: string; transactionId?: string; purchaseToken?: string },
+  ) => apiRequest<{ promotedUntil: string }>(`/api/events/${seg(id)}/promote`, { method: 'POST', body }),
+
   /** POST /api/events/{id}/cancel: etkinliği iptal eder. */
   cancel: (id: string) => apiRequest<void>(`/api/events/${seg(id)}/cancel`, { method: 'POST' }),
 

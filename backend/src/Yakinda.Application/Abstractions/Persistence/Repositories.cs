@@ -1,3 +1,4 @@
+using Yakinda.Application.Events.Promote;
 using Yakinda.Application.Notifications;
 using Yakinda.Domain.Events;
 using Yakinda.Domain.Moderation;
@@ -270,4 +271,17 @@ public sealed class RefreshTokenRecord
     public Guid Id { get; set; }
     public Guid UserId { get; set; }
     public DateTime ExpiresAt { get; set; }
+}
+
+/// <summary>Öne çıkarma kayıtları (event_promotions).</summary>
+public interface IPromotionRepository
+{
+    /// <summary>Mağaza kimliğiyle (iOS işlem kimliği, Android satın alma belirteci) kaydedilmiş öne çıkarma; yoksa null.</summary>
+    Task<EventPromotion?> GetByStoreKeyAsync(string storeKey, CancellationToken cancellationToken);
+
+    /// <summary>Etkinliğin, verilen andan sonra biten öne çıkarmalarının en geç bitişi; yoksa null.</summary>
+    Task<DateTime?> GetActiveUntilAsync(Guid eventId, DateTime afterUtc, CancellationToken cancellationToken);
+
+    /// <summary>Yeni öne çıkarmayı ekler.</summary>
+    Task AddAsync(EventPromotion promotion, CancellationToken cancellationToken);
 }

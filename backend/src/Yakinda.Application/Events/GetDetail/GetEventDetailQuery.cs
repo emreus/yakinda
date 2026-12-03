@@ -57,6 +57,7 @@ internal sealed class ViewerState
     public int PendingCount { get; set; }
     public int MyWaitlistPosition { get; set; }
     public bool IsBlocked { get; set; }
+    public DateTime? PromotedUntil { get; set; }
 }
 
 /// <summary>API'nin döndüğü model; mobil uygulamanın beklediği alanlar değişmedi.</summary>
@@ -115,6 +116,18 @@ public sealed class EventDetailDto
     /// <summary>Etkinlik sohbetini açabilir mi (organizatör ya da onaylı katılımcı).</summary>
     public bool CanChat { get; set; }
     public bool CanRate { get; set; }
+
+    /// <summary>Etkinlik şu an öne çıkarılmış mı.</summary>
+    public bool IsPromoted { get; set; }
+
+    /// <summary>Öne çıkarmanın bitişi; yalnızca organizatöre gösterilir.</summary>
+    public DateTime? PromotedUntil { get; set; }
+
+    /// <summary>
+    /// Organizatör öne çıkarma satın alabilir mi: etkinlik aktif, başlamamış ve öne çıkarma başlangıca kadar
+    /// uzamamış olmalı (uzamışsa yeni satın alma işe yaramaz).
+    /// </summary>
+    public bool CanPromote { get; set; }
     public DateTime RatingOpensAt { get; set; }
     public DateTime RatingClosesAt { get; set; }
 }
@@ -180,7 +193,10 @@ internal sealed class GetEventDetailQueryHandler(
                  ON me.event_id = w.event_id AND me.user_id = @UserId AND me.status = 4
               WHERE w.event_id = @EventId AND w.status = 4
                 AND (w.updated_at, w.created_at, w.user_id) <= (me.updated_at, me.created_at, me.user_id))::int AS my_waitlist_position,
-            {Safety.BlockSql.EitherWay("@UserId", "@OrganizerId")} AS is_blocked
+            {Safety.BlockSql.EitherWay("@UserId", "@OrganizerId")} AS is_blocked,
+            -- Öne çıkarmanın bitişi (öne çıkarılmamışsa ya da süresi geçmişse NULL)
+            (SELECT max(pr.ends_at) FROM event_promotions pr
+              WHERE pr.event_id = @EventId AND pr.ends_at > @Now) AS promoted_until
         """;
 
     /// <summary>
@@ -209,7 +225,7 @@ internal sealed class GetEventDetailQueryHandler(
         {
             viewer = await connection.QuerySingleAsync<ViewerState>(new CommandDefinition(
                 ViewerSql,
-                new { request.EventId, UserId = userId, IsOrganizer = isOrganizer, snapshot.OrganizerId },
+                new { request.EventId, UserId = userId, IsOrganizer = isOrganizer, snapshot.OrganizerId, Now = now },
                 cancellationToken: cancellationToken));
         }
 
@@ -292,6 +308,10 @@ internal sealed class GetEventDetailQueryHandler(
             CanCancel = isActive && notStarted && isOrganizer,
             CanEdit = isActive && notStarted && isOrganizer,
             CanChat = s.Status != EventStatus.Removed && (isOrganizer || myStatus == ParticipantStatus.Approved),
+            IsPromoted = viewer.PromotedUntil is not null,
+            PromotedUntil = isOrganizer ? viewer.PromotedUntil : null,
+            CanPromote = isActive && notStarted && isOrganizer
+                         && (viewer.PromotedUntil is null || viewer.PromotedUntil < s.StartsAt),
             CanRate = isActive && !isOrganizer
                       && myStatus == ParticipantStatus.Approved
                       && EventRules.IsRatingWindowOpen(s.StartsAt, s.EndsAt, now)

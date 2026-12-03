@@ -41,6 +41,7 @@ public static class DependencyInjection
         AddNotifications(services, configuration);
         AddEmail(services, configuration);
         AddMedia(services, configuration);
+        AddPayments(services, configuration);
 
         services.AddSingleton(TimeProvider.System);
 
@@ -106,6 +107,20 @@ public static class DependencyInjection
             services.AddHostedService<ScheduledNotificationService>();
     }
 
+    /// <summary>
+    /// Mağaza satın alma doğrulaması (öne çıkarma): App Store Server API ve Google Play Developer API istemcileri.
+    /// Anahtarlar Store__Apple ve Store__GooglePlay ortam değişkenlerinden okunur.
+    /// </summary>
+    private static void AddPayments(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<Payments.StoreOptions>().Bind(configuration.GetSection(Payments.StoreOptions.SectionName));
+        services.AddHttpClient(Payments.AppleStoreClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddHttpClient(Payments.GooglePlayClient.HttpClientName, client => client.Timeout = TimeSpan.FromSeconds(15));
+        services.AddSingleton<Payments.AppleStoreClient>();
+        services.AddSingleton<Payments.GooglePlayClient>();
+        services.AddSingleton<Application.Abstractions.Payments.IStoreVerifier, Payments.StoreVerifier>();
+    }
+
     /// <summary>Email:Smtp:Host ayarlıysa SMTP ile gönderir, değilse e-postaları loga yazar.</summary>
     private static void AddEmail(IServiceCollection services, IConfiguration configuration)
     {
@@ -152,6 +167,7 @@ public static class DependencyInjection
         services.AddScoped<Application.Safety.IReportTargetLookup>(sp => sp.GetRequiredService<Moderation.MessageModeration>());
         services.AddScoped<Application.Safety.IModerationContentRemover>(sp => sp.GetRequiredService<Moderation.MessageModeration>());
         services.AddScoped<IParticipantRepository, ParticipantRepository>();
+        services.AddScoped<IPromotionRepository, PromotionRepository>();
         services.AddScoped<IRatingRepository, RatingRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IMediaRepository, MediaRepository>();
