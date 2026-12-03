@@ -1,0 +1,65 @@
+# Mağaza derlemesi: EAS'te üretim derlemesini başlatır, isteğe bağlı olarak mağazalara gönderir.
+#
+# Derlemenin kendisi Expo'nun sunucularında yapılır; bu iş yalnızca başlatır (Mac gerekmez).
+# Çalıştırma: GitHub → Actions → "Mağaza derlemesi" → Run workflow → platform ve gönderim seçilir.
+#
+# Gerekenler (bir kez):
+# - Depo gizli değeri EXPO_TOKEN: expo.dev → Account settings → Access tokens → Create token.
+# - Mağazaya gönderim için: iOS'ta EAS'te kayıtlı App Store Connect API anahtarı (ilk "eas submit -p ios"
+#   sırasında oluşturulur); Android'de Google Play hizmet hesabı anahtarı (eas credentials -p android →
+#   Google Service Account) ve Play'e elle yüklenmiş ilk sürüm. Android derlemeleri dahili teste gider.
+#
+# Sürüm numarası EAS'te kendiliğinden artar (eas.json: appVersionSource remote, autoIncrement).
+name: Mağaza derlemesi
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Platform
+        type: choice
+        options: [android, ios, all]
+        default: android
+      gonder:
+        description: Derleme bitince mağazaya gönder (Play dahili test / TestFlight)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: magaza-derlemesi
+  cancel-in-progress: false
+
+jobs:
+  derle:
+    name: EAS derlemesi
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: EXPO_TOKEN var mı
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::EXPO_TOKEN gizli değeri yok: GitHub → Settings → Secrets and variables → Actions → New repository secret"
+            exit 1
+          fi
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+      - run: npm install
+      - run: npm run setup
+      - name: Derle${{ inputs.gonder && ' ve gönder' || '' }}
+        run: >-
+          eas build --platform ${{ inputs.platform }} --profile production --non-interactive
+          ${{ inputs.gonder && '--auto-submit' || '' }}
