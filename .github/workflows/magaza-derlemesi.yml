@@ -24,6 +24,10 @@ on:
         description: Derleme bitince mağazaya gönder (Play dahili test / TestFlight)
         type: boolean
         default: false
+  # Claude'un başlatması için (GitHub API: POST /repos/.../dispatches, event_type "magaza-derlemesi",
+  # client_payload {"platform": "android|ios|all", "gonder": true|false}).
+  repository_dispatch:
+    types: [magaza-derlemesi]
 
 permissions:
   contents: read
@@ -37,11 +41,15 @@ jobs:
     name: EAS derlemesi
     runs-on: ubuntu-latest
     timeout-minutes: 120
+    env:
+      PLATFORM: ${{ inputs.platform || github.event.client_payload.platform || 'android' }}
     defaults:
       run:
         working-directory: mobile
     steps:
       - name: EXPO_TOKEN var mı
+        # Depo henüz indirilmedi; mobile klasörü yok
+        working-directory: .
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
@@ -49,6 +57,7 @@ jobs:
             echo "::error::EXPO_TOKEN gizli değeri yok: GitHub → Settings → Secrets and variables → Actions → New repository secret"
             exit 1
           fi
+          case "$PLATFORM" in android|ios|all) ;; *) echo "::error::Geçersiz platform: $PLATFORM"; exit 1;; esac
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
         with:
@@ -59,7 +68,7 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm install
       - run: npm run setup
-      - name: Derle${{ inputs.gonder && ' ve gönder' || '' }}
+      - name: Derle${{ (inputs.gonder || github.event.client_payload.gonder) && ' ve gönder' || '' }}
         run: >-
-          eas build --platform ${{ inputs.platform }} --profile production --non-interactive
-          ${{ inputs.gonder && '--auto-submit' || '' }}
+          eas build --platform "$PLATFORM" --profile production --non-interactive
+          ${{ (inputs.gonder || github.event.client_payload.gonder) && '--auto-submit' || '' }}
