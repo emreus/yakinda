@@ -6,6 +6,7 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.emreus.yakinda",
       "supportsTablet": false,
@@ -17,7 +18,11 @@
       }
     },
     "android": {
-      "package": "com.emreus.yakinda"
+      "package": "com.emreus.yakinda",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#5B3FD9"
+      }
     },
     "plugins": [
       "expo-router",

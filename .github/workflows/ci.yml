@@ -62,6 +62,8 @@ jobs:
           grep -q '/\* Yakinda \*/' ios/Yakinda.xcodeproj/project.pbxproj
           grep -q 'CFBundleDisplayName' ios/Yakinda/Info.plist && grep -A1 CFBundleDisplayName ios/Yakinda/Info.plist | grep -q 'Yakında'
           grep -q '<string name="app_name"[^>]*>Yakında</string>' android/app/src/main/res/values/strings.xml
+          test -f ios/Yakinda/Images.xcassets/AppIcon.appiconset/App-Icon-1024x1024@1x.png || ls ios/Yakinda/Images.xcassets/AppIcon.appiconset
+          ls android/app/src/main/res/mipmap-xxxhdpi | grep -q ic_launcher_foreground
           echo "iOS hedefi: Yakinda, görünen ad: Yakında (iOS ve Android)"
           rm -rf ios android
       # Saf TypeScript yardımcılarının testleri (Node, .ts dosyalarını doğrudan çalıştırır)
