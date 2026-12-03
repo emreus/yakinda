@@ -1,4 +1,6 @@
-const { withStringsXml, AndroidConfig } = require('expo/config-plugins');
+const fs = require('fs');
+const path = require('path');
+const { withStringsXml, withDangerousMod, AndroidConfig } = require('expo/config-plugins');
 
 // Telefonda görünen uygulama adı. app.json'daki "name" bilerek ASCII'dir ("Yakinda"): iOS'ta Xcode hedefinin
 // adı bundan üretilir ve "ı" harfi hedef adında düşürüldüğü için EAS hedefi bulamıyordu ("Could not find
@@ -16,6 +18,32 @@ function withAndroidDisplayName(config) {
     );
     return mod;
   });
+}
+
+// Android sürüm derlemesinde R8 (kod küçültücü) WorkManager'ın Room veritabanı sınıflarını yeniden adlandırıyor;
+// WorkManager açılışta veritabanını yansıtmayla (sınıf adından) kurduğu için uygulama daha ilk ekranda
+// "Failed to create an instance of class androidx.work.impl.WorkDatabase" ile çöküyordu (Play dahili test,
+// 3 Aralık 2026). WorkManager'ı bildirim kütüphanesi kullanıyor. Bu kurallar o sınıfları olduğu gibi tutar.
+const PROGUARD_RULES = `
+# Yakında: WorkManager / Room (app.config.js → withRoomProguardRules)
+-keep class androidx.work.impl.WorkDatabase { *; }
+-keep class androidx.work.impl.WorkDatabase_Impl { *; }
+-keep class * extends androidx.room.RoomDatabase { *; }
+`;
+
+/**
+ * Android'de proguard-rules.pro dosyasının sonuna PROGUARD_RULES'u ekler (bir kez).
+ */
+function withRoomProguardRules(config) {
+  return withDangerousMod(config, [
+    'android',
+    async (mod) => {
+      const file = path.join(mod.modRequest.platformProjectRoot, 'app', 'proguard-rules.pro');
+      const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+      if (!current.includes('Yakında: WorkManager / Room')) fs.writeFileSync(file, current + PROGUARD_RULES);
+      return mod;
+    },
+  ]);
 }
 
 /**
@@ -52,5 +80,5 @@ module.exports = ({ config }) => {
     android.config = { ...android.config, googleMaps: { apiKey: mapsKey } };
   }
 
-  return withAndroidDisplayName({ ...config, ios, android });
+  return withRoomProguardRules(withAndroidDisplayName({ ...config, ios, android }));
 };
