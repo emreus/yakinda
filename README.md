@@ -334,6 +334,20 @@ curl https://api.alanadin.com/health          # {"status":"ok"}
 - API proxy arkasında olduğu için `ForwardedHeaders__Enabled=true`. Böylece istek sınırı her kullanıcının kendi IP'sine göre
   çalışır ve paylaşım sayfasındaki adresler https olur.
 
+### 1b) Şu anki kurulum: Render
+
+Test sürümleri şimdilik Render'da (Frankfurt) çalışan API'ye bağlanır: `https://yakinda-api.onrender.com`.
+Kendi alan adı alınınca Render'a bağlanır ve `mobile/eas.json` içindeki adresler değiştirilir.
+
+| Parça | Ayar |
+|---|---|
+| Web servisi `yakinda-api` | Docker; bağlam `backend`, Dockerfile `backend/Dockerfile`; `master` dalına her birleştirmede kendiliğinden yeniden kurulur |
+| Veritabanı `yakinda-db` | Render Postgres 17 (PostGIS migration'da açılır); uygulama Render'ın verdiği kullanıcıyla bağlanır |
+| Disk | 1 GB, `/data/media` (fotoğraflar) |
+| Ortam değişkenleri | `PORT` ve `ASPNETCORE_HTTP_PORTS` = `8080`, `ConnectionStrings__Default` (iç adres + şifre, panelden), `ConnectionStrings__Redis` boş (bellek içi önbellek), `Jwt__SigningKey`, `Database__MigrateOnStartup=true`, `ForwardedHeaders__Enabled=true`, `Media__RootPath=/data/media` |
+
+Şifre, SMTP ve destek e-postası gibi değerler yalnızca Render panelindeki Environment sayfasında durur; depoya yazılmaz.
+
 ### 2) Mobil derleme (EAS)
 
 ```bash
