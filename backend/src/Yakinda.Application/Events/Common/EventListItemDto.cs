@@ -36,6 +36,9 @@ public sealed class EventListItemDto
     /// <summary>Kapak görseli; API köküne göre: "/media/events/....jpg".</summary>
     public string? ImageUrl { get; set; }
 
+    /// <summary>Etkinlik şu an öne çıkarılmış mı (yakındakiler listesinde ve haritada üstte, etiketli gösterilir).</summary>
+    public bool IsPromoted { get; set; }
+
     /// <summary>Kalan yer. null = sınırsız. "Okeye 4. aranıyor" => 1</summary>
     public int? SpotsLeft => Capacity is null ? null : Math.Max(0, Capacity.Value - ParticipantCount);
 }

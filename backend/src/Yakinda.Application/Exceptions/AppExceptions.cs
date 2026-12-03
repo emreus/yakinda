@@ -27,3 +27,8 @@ public sealed class ConflictException(string code, string message) : AppExceptio
 public sealed class UnauthorizedException(string code, string message) : AppException(code, message)
 {
 }
+
+/// <summary>Dış bir hizmet (ör. mağaza doğrulaması) ayarlı değil ya da şu an yanıt vermiyor: 503.</summary>
+public sealed class ServiceUnavailableException(string code, string message) : AppException(code, message)
+{
+}

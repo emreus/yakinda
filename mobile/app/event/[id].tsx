@@ -11,6 +11,8 @@ import { RatingBadge, StarRating } from '@/components/StarRating';
 import { Badge, Button, Card, EmptyState, FullScreenLoader, SectionTitle, TextField } from '@/components/ui';
 import { queryKeys, useEventDetail, useInvalidateEvent, useParticipants, useRatings } from '@/hooks/queries';
 import { goBackOrHome } from '@/navigation';
+import { useAuth } from '@/auth/AuthContext';
+import { buyPromotion, listenPromotions, promotionPrice, PromotionError } from '@/store/promotion';
 import { colors, font, radius, spacing } from '@/theme';
 import { formatDateTimeLong, formatEventBadge, formatEventDate, formatEventRange } from '@/utils/format';
 
@@ -109,6 +111,7 @@ function Header({ event }: { event: EventDetail }) {
         <View style={styles.flex}>
           <Text style={font.title}>{event.title}</Text>
           <View style={styles.badgeRow}>
+            {event.isPromoted ? <Badge label="⭐ Öne çıkan" tone="primary" /> : null}
             <Badge label={badge.label} tone={badge.tone} />
             {event.joinPolicy === 'ApprovalRequired' ? <Badge label="Organizatör onaylı" tone="primary" /> : null}
           </View>
@@ -306,6 +309,8 @@ function ActionPanel({ event }: { event: EventDetail }) {
         />
       ) : null}
 
+      {event.isOrganizer && event.status === 'Active' ? <PromotePanel event={event} /> : null}
+
       {event.canEdit ? (
         <Button title="Düzenle" variant="secondary" onPress={() => router.push(`/event/edit/${event.id}`)} />
       ) : null}
@@ -319,6 +324,79 @@ function ActionPanel({ event }: { event: EventDetail }) {
         />
       ) : null}
     </View>
+  );
+}
+
+// ------------------------------------------------------------------ Öne çıkarma
+
+/**
+ * Organizatörün öne çıkarma paneli. Öne çıkarılmışsa bitiş saatini yazar; satın alınabiliyorsa (canPromote)
+ * mağaza fiyatıyla "Öne çıkar" butonu gösterir. Satın alma mağazada yapılır, sonucu dinleyici sunucuya bildirir;
+ * sunucu kabul edince etkinlik yenilenir.
+ */
+function PromotePanel({ event }: { event: EventDetail }) {
+  const { user } = useAuth();
+  const invalidate = useInvalidateEvent();
+  const [price, setPrice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  // Mağaza fiyatı bir kez okunur; mağaza olayları ekran açıkken dinlenir (yarıda kalmış satın alma da burada
+  // tamamlanır).
+  useEffect(() => {
+    let alive = true;
+    promotionPrice().then((value) => {
+      if (alive) setPrice(value);
+    });
+    const stop = listenPromotions({
+      onPromoted: (until) => {
+        setBusy(false);
+        invalidate(event.id);
+        Alert.alert('Öne çıkarıldı', `Etkinliğin ${formatDateTimeLong(until)} saatine kadar listede üstte görünecek.`);
+      },
+      onPending: () => {
+        setBusy(false);
+        Alert.alert('Ödeme bekleniyor', 'Ödeme tamamlanınca etkinliğin öne çıkarılacak.');
+      },
+      onError: (error) => {
+        setBusy(false);
+        Alert.alert('Öne çıkarılamadı', errorMessage(error));
+      },
+    });
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, [event.id, invalidate]);
+
+  // Mağazanın satın alma penceresini açar; vazgeçilirse ya da hata olursa bekleme durumu kalkar.
+  const buy = async () => {
+    if (!user) return;
+    setBusy(true);
+    try {
+      const started = await buyPromotion(event.id, user.id);
+      if (!started) setBusy(false);
+    } catch (error) {
+      setBusy(false);
+      Alert.alert('Öne çıkarılamadı', error instanceof PromotionError ? error.message : errorMessage(error));
+    }
+  };
+
+  return (
+    <Card style={styles.promoteCard}>
+      <Text style={styles.promoteTitle}>⭐ Öne çıkar</Text>
+      {event.promotedUntil ? (
+        <Text style={font.small}>Etkinliğin {formatDateTimeLong(event.promotedUntil)} saatine kadar listede ve haritada üstte.</Text>
+      ) : (
+        <Text style={font.small}>24 saat boyunca (etkinlik daha önce başlarsa başlayana kadar) yakındakiler listesinde ve haritada üstte görünsün.</Text>
+      )}
+      {event.canPromote ? (
+        <Button
+          title={`${event.promotedUntil ? '24 saat uzat' : 'Öne çıkar'}${price ? ` · ${price}` : ''}`}
+          onPress={buy}
+          loading={busy}
+        />
+      ) : null}
+    </Card>
   );
 }
 
@@ -603,6 +681,8 @@ const styles = StyleSheet.create({
   organizerName: { fontSize: 16, fontWeight: '600', color: colors.text },
   description: { fontSize: 15, lineHeight: 22, color: colors.text },
   actions: { gap: spacing.sm },
+  promoteCard: { gap: spacing.sm, borderColor: colors.primary, borderWidth: 1 },
+  promoteTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   statusText: { fontSize: 15, fontWeight: '600', color: colors.text, textAlign: 'center' },
   blockedText: { textAlign: 'center' },
   panel: { gap: spacing.md },

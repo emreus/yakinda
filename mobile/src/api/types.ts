@@ -50,6 +50,8 @@ export interface EventListItem {
   organizerAvatarUrl: string | null;
   /** Kapak görseli ("/media/..."); mediaUrl() ile tam adrese çevrilir */
   imageUrl: string | null;
+  /** Öne çıkarılmış: listede ve haritada üstte, "Öne çıkan" etiketiyle gösterilir */
+  isPromoted?: boolean;
 }
 
 export interface EventDetail {
@@ -95,6 +97,12 @@ export interface EventDetail {
   /** Sohbeti açabilir (organizatör ya da onaylı katılımcı) */
   canChat: boolean;
   canRate: boolean;
+  /** Etkinlik şu an öne çıkarılmış */
+  isPromoted: boolean;
+  /** Öne çıkarmanın bitişi; yalnızca organizatöre gelir */
+  promotedUntil: string | null;
+  /** Organizatör öne çıkarma satın alabilir (aktif, başlamamış, öne çıkarma başlangıca kadar uzamamış) */
+  canPromote: boolean;
   ratingOpensAt: string;
   ratingClosesAt: string;
 }

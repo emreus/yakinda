@@ -66,7 +66,8 @@ internal sealed class GetNearbyEventsQueryHandler(IDbConnectionFactory db, ICurr
     /// </summary>
     public async Task<PagedResult<EventListItemDto>> Handle(GetNearbyEventsQuery query, CancellationToken cancellationToken)
     {
-        // ORDER BY kullanıcı girdisinden değil enum'dan üretilir (SQL injection riski yok).
+        // ORDER BY kullanıcı girdisinden değil enum'dan üretilir (SQL injection riski yok). Öne çıkarılmış
+        // etkinlikler her sıralamada önce gelir; kendi aralarında seçilen sıralamaya göre dizilir.
         var orderBy = query.Sort switch
         {
             NearbySort.StartTime => "e.starts_at ASC, distance_meters ASC",
@@ -89,7 +90,9 @@ internal sealed class GetNearbyEventsQueryHandler(IDbConnectionFactory db, ICurr
             )
             SELECT {EventSql.ListItemColumns},
                    ST_Distance(e.location, o.point) AS distance_meters,
-                   ({PriorWeight} * p.mean + u.rating_sum) / ({PriorWeight} + u.rating_count) AS organizer_score
+                   ({PriorWeight} * p.mean + u.rating_sum) / ({PriorWeight} + u.rating_count) AS organizer_score,
+                   EXISTS (SELECT 1 FROM event_promotions pr
+                            WHERE pr.event_id = e.id AND pr.ends_at > @Now) AS is_promoted
             FROM events e
             JOIN categories c ON c.id = e.category_id
             JOIN users u      ON u.id = e.organizer_id
@@ -107,7 +110,7 @@ internal sealed class GetNearbyEventsQueryHandler(IDbConnectionFactory db, ICurr
                    OR e.description ILIKE @SearchPattern
                    OR e.place_name ILIKE @SearchPattern)
               AND NOT {Safety.BlockSql.EitherWay("@ViewerId", "e.organizer_id")}
-            ORDER BY {orderBy}, e.id
+            ORDER BY is_promoted DESC, {orderBy}, e.id
             LIMIT @Limit OFFSET @Offset
             """;
 

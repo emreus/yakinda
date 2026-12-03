@@ -10,6 +10,7 @@ using Yakinda.Application.Events.GetRatings;
 using Yakinda.Application.Events.Join;
 using Yakinda.Application.Events.Leave;
 using Yakinda.Application.Events.Participants;
+using Yakinda.Application.Events.Promote;
 using Yakinda.Application.Events.Rate;
 using Yakinda.Application.Media;
 using Yakinda.Api.Infrastructure;
@@ -17,6 +18,9 @@ using Yakinda.Api.Infrastructure;
 namespace Yakinda.Api.Endpoints;
 
 public sealed record RateEventRequest(short Score, string? Comment);
+
+/// <summary>Öne çıkarma satın alması: iOS'ta işlem kimliği, Android'de satın alma belirteci.</summary>
+public sealed record PromoteEventRequest(string? Platform, string? ProductId, string? TransactionId, string? PurchaseToken);
 
 public sealed record UpdateEventRequest(
     short CategoryId,
@@ -119,6 +123,12 @@ public static class EventEndpoints
             await sender.Send(new CancelEventCommand(id), ct);
             return Results.NoContent();
         });
+
+        // POST /api/events/{id}/promote: mağazadan alınan öne çıkarmayı etkinliğe uygular (yalnızca organizatör).
+        // Satın alma sunucuda mağazaya sorularak doğrulanır; yanıt öne çıkarmanın bitişidir.
+        group.MapPost("/{id:guid}/promote", async (Guid id, PromoteEventRequest body, ISender sender, CancellationToken ct) =>
+            Results.Ok(await sender.Send(
+                new PromoteEventCommand(id, body.Platform, body.ProductId, body.TransactionId, body.PurchaseToken), ct)));
 
         // POST /api/events/{id}/join: etkinliğe katılır ve alınan durumu döner: Approved (hemen katıldı),
         // Pending (organizatör onayı bekliyor) ya da Waitlisted (kontenjan dolu, bekleme listesinde).

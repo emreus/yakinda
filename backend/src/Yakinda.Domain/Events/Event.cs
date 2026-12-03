@@ -216,6 +216,16 @@ public sealed class Event
         return wasActive;
     }
 
+    /// <summary>
+    /// Etkinlik öne çıkarılabilir mi: iptal edilmiş ya da kaldırılmış olmamalı ve henüz başlamamış olmalı.
+    /// </summary>
+    public void EnsureCanBePromoted(DateTime nowUtc)
+    {
+        EnsureIsActive();
+        if (HasStarted(nowUtc))
+            throw new DomainException("event.already_started", "Başlamış bir etkinlik öne çıkarılamaz.");
+    }
+
     /// <summary>Katılım değişiklikleri (katıl/ayrıl/onayla/reddet) sadece etkinlik başlamadan yapılabilir.</summary>
     public void EnsureParticipationCanChange(DateTime nowUtc)
     {

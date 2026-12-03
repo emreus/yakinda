@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Yakinda.Application.Abstractions.Email;
+using Yakinda.Application.Abstractions.Payments;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
 using Testcontainers.PostgreSql;
@@ -35,6 +36,9 @@ public sealed class ApiFixture : IAsyncLifetime
 
     /// <summary>API'nin gönderdiği e-postalar (gerçekten gönderilmez).</summary>
     public CapturingEmailSender Emails { get; } = new();
+
+    /// <summary>Mağaza yerine geçen sahte doğrulayıcı: testler satın almaları kendisi tanımlar.</summary>
+    public FakeStoreVerifier Store { get; } = new();
 
     public string ConnectionString => _database.GetConnectionString();
 
@@ -70,7 +74,11 @@ public sealed class ApiFixture : IAsyncLifetime
         new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Testing");
-            builder.ConfigureTestServices(services => services.AddSingleton<IEmailSender>(Emails));
+            builder.ConfigureTestServices(services =>
+            {
+                services.AddSingleton<IEmailSender>(Emails);
+                services.AddSingleton<IStoreVerifier>(Store);
+            });
             if (overrides is not null)
                 builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(overrides));
         });
