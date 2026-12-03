@@ -54,6 +54,16 @@ jobs:
       # Expo bu dosyayı "expo start" sırasında üretir; CI'da elle oluşturulur (process.env tipleri için)
       - run: echo '/// <reference types="expo/types" />' > expo-env.d.ts
       - run: npx tsc --noEmit
+      # Yerel projeler üretilebiliyor mu ve uygulama adı doğru mu? iOS hedefinin adı app.json'daki "name"den
+      # üretilir; ASCII olmayan bir harf hedef adını bozar ve EAS derlemesi "Could not find target" ile düşer.
+      - name: Yerel projeleri üret ve adları denetle
+        run: |
+          npx expo prebuild --no-install --platform all
+          grep -q '/\* Yakinda \*/' ios/Yakinda.xcodeproj/project.pbxproj
+          grep -q 'CFBundleDisplayName' ios/Yakinda/Info.plist && grep -A1 CFBundleDisplayName ios/Yakinda/Info.plist | grep -q 'Yakında'
+          grep -q '<string name="app_name"[^>]*>Yakında</string>' android/app/src/main/res/values/strings.xml
+          echo "iOS hedefi: Yakinda, görünen ad: Yakında (iOS ve Android)"
+          rm -rf ios android
       # Saf TypeScript yardımcılarının testleri (Node, .ts dosyalarını doğrudan çalıştırır)
       - name: Birim testleri
         run: node --test "src/**/*.test.mjs"

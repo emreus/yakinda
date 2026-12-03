@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Yakında",
+    "name": "Yakinda",
     "slug": "yakinda",
     "scheme": "yakinda",
     "version": "0.1.0",
@@ -11,6 +11,9 @@
       "supportsTablet": false,
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDisplayName": "Yakında"
       }
     },
     "android": {
