@@ -39,8 +39,13 @@ function withRoomProguardRules(config) {
     'android',
     async (mod) => {
       const file = path.join(mod.modRequest.platformProjectRoot, 'app', 'proguard-rules.pro');
-      const current = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
-      if (!current.includes('Yakında: WorkManager / Room')) fs.writeFileSync(file, current + PROGUARD_RULES);
+      // Dosya tek seferde açılır; okuma ve ekleme aynı tanıtıcı üzerinden yapılır (yoksa oluşturulur).
+      const fd = fs.openSync(file, 'a+');
+      try {
+        if (!fs.readFileSync(fd, 'utf8').includes('Yakında: WorkManager / Room')) fs.writeSync(fd, PROGUARD_RULES);
+      } finally {
+        fs.closeSync(fd);
+      }
       return mod;
     },
   ]);
