@@ -1,3 +1,23 @@
+const { withStringsXml, AndroidConfig } = require('expo/config-plugins');
+
+// Telefonda görünen uygulama adı. app.json'daki "name" bilerek ASCII'dir ("Yakinda"): iOS'ta Xcode hedefinin
+// adı bundan üretilir ve "ı" harfi hedef adında düşürüldüğü için EAS hedefi bulamıyordu ("Could not find
+// target 'Yaknda'"). Görünen ad iOS'ta CFBundleDisplayName (app.json), Android'de aşağıdaki app_name ile verilir.
+const DISPLAY_NAME = 'Yakında';
+
+/**
+ * Android'de uygulamanın telefondaki adını (strings.xml → app_name) DISPLAY_NAME yapar.
+ */
+function withAndroidDisplayName(config) {
+  return withStringsXml(config, (mod) => {
+    mod.modResults = AndroidConfig.Strings.setStringItem(
+      [{ $: { name: 'app_name', translatable: 'false' }, _: DISPLAY_NAME }],
+      mod.modResults,
+    );
+    return mod;
+  });
+}
+
 /**
  * app.json'un üzerine derleme anında eklenen ayarlar.
  *
@@ -32,5 +52,5 @@ module.exports = ({ config }) => {
     android.config = { ...android.config, googleMaps: { apiKey: mapsKey } };
   }
 
-  return { ...config, ios, android };
+  return withAndroidDisplayName({ ...config, ios, android });
 };
