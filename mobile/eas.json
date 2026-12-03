@@ -11,16 +11,16 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.ornek.com",
-        "APP_LINK_DOMAIN": "api.ornek.com"
+        "EXPO_PUBLIC_API_URL": "https://yakinda-api.onrender.com",
+        "APP_LINK_DOMAIN": "yakinda-api.onrender.com"
       }
     },
     "production": {
       "environment": "production",
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.ornek.com",
-        "APP_LINK_DOMAIN": "api.ornek.com"
+        "EXPO_PUBLIC_API_URL": "https://yakinda-api.onrender.com",
+        "APP_LINK_DOMAIN": "yakinda-api.onrender.com"
       }
     }
   },
